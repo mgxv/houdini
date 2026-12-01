@@ -20,7 +20,7 @@ jobs:
     strategy: &macos-matrix
       fail-fast: false
       matrix:
-        os: &macos-versions [macos-15, macos-27]
+        os: &macos-versions [macos-15, macos-latest]
     steps:
       - uses: actions/checkout@v5
       - name: Install SwiftFormat (if missing)
@@ -107,6 +107,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Show toolchain
         run: |
+          sw_vers
           xcode-select -p
           swift --version
       - name: SwiftPM build
