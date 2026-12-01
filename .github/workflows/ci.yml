@@ -15,8 +15,12 @@ concurrency:
 
 jobs:
   lint:
-    name: SwiftFormat
-    runs-on: macos-15
+    name: SwiftFormat (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy: &macos-matrix
+      fail-fast: false
+      matrix:
+        os: &macos-versions [macos-15, macos-27]
     steps:
       - uses: actions/checkout@v5
       - name: Install SwiftFormat (if missing)
@@ -48,11 +52,9 @@ jobs:
           severity: warning
 
   vendor-format:
-    name: Vendor format
-    # macos-15 so brew-installed clang-format / perltidy match what
-    # developers run locally — Ubuntu's apt packages lag and would
-    # false-fail this job on style changes between versions.
-    runs-on: macos-15
+    name: Vendor format (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy: *macos-matrix
     steps:
       - uses: actions/checkout@v5
       - name: Install formatters
@@ -84,8 +86,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   formula:
-    name: Formula audit
-    runs-on: macos-15
+    name: Formula audit (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy: *macos-matrix
     steps:
       - uses: actions/checkout@v5
       - name: brew style Formula/houdini.rb
@@ -97,8 +100,9 @@ jobs:
           brew audit --strict --new local/ci/houdini
 
   build:
-    name: Build
-    runs-on: macos-15
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy: *macos-matrix
     steps:
       - uses: actions/checkout@v5
       - name: Show toolchain
@@ -117,8 +121,9 @@ jobs:
           ./houdini version
 
   tests:
-    name: Tests
-    runs-on: macos-15
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy: *macos-matrix
     steps:
       - uses: actions/checkout@v5
       - name: Show toolchain
@@ -127,8 +132,9 @@ jobs:
         run: swift test -Xswiftc -swift-version -Xswiftc 6 -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors
 
   periphery:
-    name: Periphery
-    runs-on: macos-15
+    name: Periphery (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy: *macos-matrix
     steps:
       - uses: actions/checkout@v5
       - name: Show toolchain
@@ -139,12 +145,13 @@ jobs:
         run: periphery scan
 
   sanitize:
-    name: ${{ matrix.name }}
-    runs-on: macos-15
+    name: ${{ matrix.config.name }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
+        os: *macos-versions
+        config:
           - name: Thread sanitizer
             args: -Xswiftc -sanitize=thread
           - name: Address sanitizer
@@ -156,4 +163,4 @@ jobs:
       - name: Show toolchain
         run: swift --version
       - name: swift build
-        run: swift build ${{ matrix.args }} -Xswiftc -swift-version -Xswiftc 6 -Xswiftc -strict-concurrency=complete
+        run: swift build ${{ matrix.config.args }} -Xswiftc -swift-version -Xswiftc 6 -Xswiftc -strict-concurrency=complete
