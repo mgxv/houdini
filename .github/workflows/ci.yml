@@ -96,6 +96,7 @@ jobs:
       - name: brew audit Formula/houdini.rb
         run: |
           brew tap-new --no-git local/ci
+          if brew commands --quiet | grep -qx trust; then brew trust local/ci; fi
           cp Formula/houdini.rb "$(brew --repo local/ci)/Formula/houdini.rb"
           brew audit --strict --new local/ci/houdini
 
