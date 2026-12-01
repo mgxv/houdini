@@ -140,7 +140,7 @@ jobs:
       - name: Show toolchain
         run: swift --version
       - name: Install Periphery
-        run: brew install peripheryapp/periphery/periphery
+        run: brew install periphery
       - name: Periphery scan
         run: periphery scan
 
