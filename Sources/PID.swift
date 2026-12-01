@@ -21,12 +21,20 @@ private func responsibleProcess(for pid: pid_t) -> pid_t
 /// 0 for untracked PIDs and the PID itself for non-delegating ones;
 /// both filter out via the `> 0` and identity checks.
 private func sameResponsibleApp(_ a: pid_t, _ b: pid_t) -> Bool {
-    if a == b { return true }
+    if a == b {
+        return true
+    }
     let aResp = responsibleProcess(for: a)
-    if aResp > 0, aResp == b { return true }
+    if aResp > 0, aResp == b {
+        return true
+    }
     let bResp = responsibleProcess(for: b)
-    if bResp > 0, bResp == a { return true }
-    if aResp > 0, bResp > 0, aResp == bResp { return true }
+    if bResp > 0, bResp == a {
+        return true
+    }
+    if aResp > 0, bResp > 0, aResp == bResp {
+        return true
+    }
     return false
 }
 

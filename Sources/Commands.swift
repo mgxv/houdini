@@ -428,7 +428,9 @@ func runLogs(args: [String]) -> Never {
     // runtime isolation check traps with SIGTRAP otherwise when
     // the handler fires on `.global()`.
     let onSignal: @Sendable () -> Void = {
-        if proc.isRunning { proc.terminate() }
+        if proc.isRunning {
+            proc.terminate()
+        }
     }
     let signalSources: [DispatchSourceSignal] = [SIGINT, SIGTERM].map { sig in
         signal(sig, SIG_IGN)

@@ -18,7 +18,7 @@ enum ModeState {
     static func read() -> Mode {
         guard let url = url(),
               let raw = try? String(contentsOf: url, encoding: .utf8)
-              .trimmingCharacters(in: .whitespacesAndNewlines),
+                  .trimmingCharacters(in: .whitespacesAndNewlines),
               let mode = Mode(rawValue: raw)
         else { return .smart }
         return mode
