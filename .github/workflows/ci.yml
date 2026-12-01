@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1' # Mondays 04:00 UTC: catch runner-image / Homebrew drift
 
 permissions:
   contents: read
@@ -16,7 +18,7 @@ concurrency:
 jobs:
   lint:
     name: SwiftFormat
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: Install SwiftFormat (if missing)
@@ -49,10 +51,7 @@ jobs:
 
   vendor-format:
     name: Vendor format
-    # macos-15 so brew-installed clang-format / perltidy match what
-    # developers run locally — Ubuntu's apt packages lag and would
-    # false-fail this job on style changes between versions.
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: Install formatters
@@ -78,12 +77,14 @@ jobs:
       - name: Run lychee on README.md
         uses: lycheeverse/lychee-action@v2
         with:
-          args: --no-progress --max-concurrency 4 README.md
+          args: --no-progress --max-concurrency 4 --max-retries 3 --retry-wait-time 5 README.md
           fail: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   formula:
     name: Formula audit
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: brew style Formula/houdini.rb
@@ -91,16 +92,22 @@ jobs:
       - name: brew audit Formula/houdini.rb
         run: |
           brew tap-new --no-git local/ci
+          if brew commands --quiet | grep -qx trust; then brew trust local/ci; fi
           cp Formula/houdini.rb "$(brew --repo local/ci)/Formula/houdini.rb"
           brew audit --strict --new local/ci/houdini
 
   build:
-    name: Build
-    runs-on: macos-15
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy: &macos-matrix
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-latest]
     steps:
       - uses: actions/checkout@v5
       - name: Show toolchain
         run: |
+          sw_vers
           xcode-select -p
           swift --version
       - name: SwiftPM build
@@ -115,8 +122,9 @@ jobs:
           ./houdini version
 
   tests:
-    name: Tests
-    runs-on: macos-15
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy: *macos-matrix
     steps:
       - uses: actions/checkout@v5
       - name: Show toolchain
@@ -126,23 +134,23 @@ jobs:
 
   periphery:
     name: Periphery
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: Show toolchain
         run: swift --version
       - name: Install Periphery
-        run: brew install peripheryapp/periphery/periphery
+        run: brew install periphery
       - name: Periphery scan
         run: periphery scan
 
   sanitize:
-    name: ${{ matrix.name }}
-    runs-on: macos-15
+    name: ${{ matrix.config.name }}
+    runs-on: macos-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
+        config:
           - name: Thread sanitizer
             args: -Xswiftc -sanitize=thread
           - name: Address sanitizer
@@ -154,4 +162,4 @@ jobs:
       - name: Show toolchain
         run: swift --version
       - name: swift build
-        run: swift build ${{ matrix.args }} -Xswiftc -swift-version -Xswiftc 6 -Xswiftc -strict-concurrency=complete
+        run: swift build ${{ matrix.config.args }} -Xswiftc -swift-version -Xswiftc 6 -Xswiftc -strict-concurrency=complete

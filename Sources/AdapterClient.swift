@@ -184,13 +184,17 @@ actor AdapterClient {
     /// `finish()` lets the consumer for-await loops exit cleanly.
     nonisolated func stop() {
         isStopping.withLock { $0 = true }
-        if process.isRunning { process.terminate() }
+        if process.isRunning {
+            process.terminate()
+        }
         stdoutChunkContinuation.finish()
         stderrChunkContinuation.finish()
     }
 
     private func handleTermination(status: Int32) {
-        if isStopping.withLock({ $0 }) { return }
+        if isStopping.withLock({ $0 }) {
+            return
+        }
         Task { @MainActor in
             die("mediaremote-adapter exited unexpectedly (status=\(status))")
         }

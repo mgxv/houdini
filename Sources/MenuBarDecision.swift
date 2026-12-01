@@ -107,8 +107,12 @@ private func isSameAppAsNowPlaying(
     nowPlayingPID: NowPlayingPID,
     nowPlayingParentBundle: String?,
 ) -> Bool {
-    if appKitFrontPID.isSameProcess(as: nowPlayingPID) { return true }
-    if bundlePathMatches(parent: nowPlayingParentBundle, front: appKitFrontBundle) { return true }
+    if appKitFrontPID.isSameProcess(as: nowPlayingPID) {
+        return true
+    }
+    if bundlePathMatches(parent: nowPlayingParentBundle, front: appKitFrontBundle) {
+        return true
+    }
     return false
 }
 

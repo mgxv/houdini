@@ -148,8 +148,8 @@ final class DockSpaceWatcher {
 
     private func ingest(_ chunk: Data) {
         lineBuffer.ingest(chunk) { line in
-            guard let text = String(data: line, encoding: .utf8) else { return }
-            guard let event = Self.parse(text) else { return }
+            guard let text = String(data: line, encoding: .utf8),
+                  let event = Self.parse(text) else { return }
             switch event {
             case let .fullScreenState(state):
                 let pidField = state.fsOwnerPID.map { "\($0.rawValue)" } ?? "null"
@@ -203,7 +203,9 @@ final class DockSpaceWatcher {
         var pidEnd: String.Index?
         if let match = line.range(of: #"\bpid=\d+"#, options: .regularExpression) {
             let digits = line[match].dropFirst("pid=".count)
-            if let raw = pid_t(digits), raw > 0 { fsOwnerPID = FSOwnerPID(raw) }
+            if let raw = pid_t(digits), raw > 0 {
+                fsOwnerPID = FSOwnerPID(raw)
+            }
             pidEnd = match.upperBound
         }
 
@@ -225,8 +227,7 @@ final class DockSpaceWatcher {
         in line: String,
         after pidEnd: String.Index?,
     ) -> String? {
-        guard let pidEnd, pidEnd < line.endIndex else { return nil }
-        guard let nameStart = line.range(
+        guard let pidEnd, pidEnd < line.endIndex, let nameStart = line.range(
             of: " name=",
             range: pidEnd ..< line.endIndex,
         ) else { return nil }
