@@ -15,12 +15,8 @@ concurrency:
 
 jobs:
   lint:
-    name: SwiftFormat (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy: &macos-matrix
-      fail-fast: false
-      matrix:
-        os: &macos-versions [macos-15, macos-latest]
+    name: SwiftFormat
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: Install SwiftFormat (if missing)
@@ -52,9 +48,8 @@ jobs:
           severity: warning
 
   vendor-format:
-    name: Vendor format (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy: *macos-matrix
+    name: Vendor format
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: Install formatters
@@ -86,9 +81,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   formula:
-    name: Formula audit (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy: *macos-matrix
+    name: Formula audit
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: brew style Formula/houdini.rb
@@ -103,7 +97,10 @@ jobs:
   build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    strategy: *macos-matrix
+    strategy: &macos-matrix
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-latest]
     steps:
       - uses: actions/checkout@v5
       - name: Show toolchain
@@ -134,9 +131,8 @@ jobs:
         run: swift test -Xswiftc -swift-version -Xswiftc 6 -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors
 
   periphery:
-    name: Periphery (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy: *macos-matrix
+    name: Periphery
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: Show toolchain
@@ -147,12 +143,11 @@ jobs:
         run: periphery scan
 
   sanitize:
-    name: ${{ matrix.config.name }} (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.config.name }}
+    runs-on: macos-latest
     strategy:
       fail-fast: false
       matrix:
-        os: *macos-versions
         config:
           - name: Thread sanitizer
             args: -Xswiftc -sanitize=thread
