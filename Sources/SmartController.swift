@@ -159,6 +159,7 @@ final class SmartController: NSObject {
     /// Called from the daemon's signal handler so the watcher's
     /// termination handler doesn't `die` on graceful shutdown.
     func stop() {
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
         dockSpaceWatcher.stop()
         hotkeyWatcher.stop()
         HotkeyState.clear()
