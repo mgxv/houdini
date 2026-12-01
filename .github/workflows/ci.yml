@@ -80,6 +80,8 @@ jobs:
         with:
           args: --no-progress --max-concurrency 4 README.md
           fail: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   formula:
     name: Formula audit
